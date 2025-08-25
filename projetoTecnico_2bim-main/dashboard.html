@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Sistema Escolar</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .navbar-brand {
+            font-weight: bold;
+            color: #667eea !important;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .welcome-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-graduation-cap me-2"></i>Sistema Escolar
+            </a>
+            
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text me-3">
+                    <i class="fas fa-user me-1"></i>
+                    <span id="userInfo">Administrador</span>
+                </span>
+                <button class="btn btn-outline-light btn-sm" onclick="logout()">
+                    <i class="fas fa-sign-out-alt me-1"></i>Sair
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="card welcome-card mb-4">
+                    <div class="card-body text-center">
+                        <h2><i class="fas fa-check-circle me-2"></i>Login Realizado com Sucesso!</h2>
+                        <p class="mb-0">Token JWT gerado e armazenado no localStorage</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-key me-2"></i>Informações do Token</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="tokenInfo">
+                            <p><strong>Status:</strong> <span class="badge bg-success">Válido</span></p>
+                            <p><strong>Token:</strong> <small id="tokenDisplay" class="text-muted"></small></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-cogs me-2"></i>Ações</h5>
+                    </div>
+                    <div class="card-body">
+                        <button class="btn btn-primary me-2" onclick="testAPI()">
+                            <i class="fas fa-test me-2"></i>Testar API
+                        </button>
+                        <button class="btn btn-outline-secondary" onclick="clearToken()">
+                            <i class="fas fa-trash me-2"></i>Limpar Token
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-terminal me-2"></i>Log de Atividades</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="logContainer" style="max-height: 300px; overflow-y: auto;">
+                            <p class="text-muted">Nenhuma atividade registrada...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configurações da API
+        const API_BASE_URL = 'http://localhost:8080/projetoTecnico_2bim-main/projetoTecnico_2bim-main';
+        let authToken = localStorage.getItem('authToken');
+        
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuth();
+            displayTokenInfo();
+            addLog('Página carregada com sucesso');
+        });
+        
+        // Verifica se o usuário está autenticado
+        function checkAuth() {
+            if (!authToken) {
+                addLog('Token não encontrado, redirecionando para login...', 'warning');
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 2000);
+                return;
+            }
+            
+            addLog('Token encontrado no localStorage');
+        }
+        
+        // Exibe informações do token
+        function displayTokenInfo() {
+            if (authToken) {
+                const tokenDisplay = document.getElementById('tokenDisplay');
+                tokenDisplay.textContent = authToken.substring(0, 50) + '...';
+            }
+        }
+        
+        // Função de logout
+        function logout() {
+            localStorage.removeItem('authToken');
+            authToken = null;
+            addLog('Logout realizado, token removido', 'info');
+            setTimeout(() => {
+                window.location.href = 'login.html';
+            }, 1000);
+        }
+        
+        // Testa a API com o token
+        async function testAPI() {
+            if (!authToken) {
+                addLog('Token não disponível para teste', 'danger');
+                return;
+            }
+            
+            addLog('Testando API com token JWT...', 'info');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/alunos`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.status === 401) {
+                    addLog('Token inválido ou expirado', 'danger');
+                    logout();
+                } else if (data.success) {
+                    addLog(`API funcionando! ${data.data.Alunos ? data.data.Alunos.length : 0} alunos encontrados`, 'success');
+                } else {
+                    addLog(`Erro na API: ${data.message}`, 'danger');
+                }
+                
+            } catch (error) {
+                console.error('Erro ao testar API:', error);
+                addLog('Erro de conexão com a API', 'danger');
+            }
+        }
+        
+        // Limpa o token
+        function clearToken() {
+            localStorage.removeItem('authToken');
+            authToken = null;
+            addLog('Token removido manualmente', 'warning');
+            displayTokenInfo();
+        }
+        
+        // Adiciona log
+        function addLog(message, type = 'info') {
+            const logContainer = document.getElementById('logContainer');
+            const timestamp = new Date().toLocaleTimeString();
+            
+            let icon = 'info-circle';
+            let color = 'text-info';
+            
+            switch(type) {
+                case 'success':
+                    icon = 'check-circle';
+                    color = 'text-success';
+                    break;
+                case 'warning':
+                    icon = 'exclamation-triangle';
+                    color = 'text-warning';
+                    break;
+                case 'danger':
+                    icon = 'times-circle';
+                    color = 'text-danger';
+                    break;
+            }
+            
+            const logEntry = document.createElement('div');
+            logEntry.className = `d-flex align-items-center mb-2 ${color}`;
+            logEntry.innerHTML = `
+                <i class="fas fa-${icon} me-2"></i>
+                <small class="me-2">[${timestamp}]</small>
+                <span>${message}</span>
+            `;
+            
+            // Remove a mensagem inicial se existir
+            const initialMessage = logContainer.querySelector('.text-muted');
+            if (initialMessage) {
+                initialMessage.remove();
+            }
+            
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+    </script>
+</body>
+</html>
